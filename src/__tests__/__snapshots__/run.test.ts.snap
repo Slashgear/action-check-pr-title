@@ -1,13 +1,15 @@
 // Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
 
-exports[`run > on failing > should fails on regexp matching 1`] = `
-"Pull Request title "This is a pull request title" failed to pass match regexp - /\\d/
+exports[`run > should add the help message to the error 1`] = `
+"Event name: pull_request
+Pull Request title: "This is a pull request title"
+::error::Pull Request title "This is a pull request title" failed to pass match regexp - /\\d/%0AExample of matching titles:%0A"[Example] 100%25 valid title (US-6596)"
 "
 `;
 
-exports[`run > on failing > should fails on regexp matching with helper message if defined 1`] = `
-"Pull Request title "This is a pull request title" failed to pass match regexp - /\\d/
-Example of matching titles:
-"[Example] example of title (US-6596)"
+exports[`run > should fail if title does not match 1`] = `
+"Event name: pull_request
+Pull Request title: "This is a pull request title"
+::error::Pull Request title "This is a pull request title" failed to pass match regexp - /\\d/%0A
 "
 `;
