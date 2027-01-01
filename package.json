@@ -16,13 +16,9 @@
     "lint": "oxlint .",
     "format": "prettier --write --ignore-unknown '**/*'",
     "format-check": "prettier --check --ignore-unknown '**/*'",
-    "package": "ncc build --source-map --license licenses.txt",
+    "package": "ncc build",
     "test": "vitest",
     "preversion": "pnpm run build && pnpm run package && git add ."
-  },
-  "dependencies": {
-    "@actions/core": "^3.0.1",
-    "@actions/github": "^9.1.1"
   },
   "devDependencies": {
     "@types/node": "^24.19.5",

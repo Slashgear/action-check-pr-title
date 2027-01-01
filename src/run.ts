@@ -1,30 +1,55 @@
-import { getInput, info, setFailed } from "@actions/core";
-import type { context as githubContext } from "@actions/github";
+import { getInput, info, setFailed } from "./actions";
 
-type Context = typeof githubContext;
+export interface Context {
+  eventName: string;
+  payload: { pull_request?: { title?: string } };
+}
 
-export const run = (context: Context) => {
-  const { eventName } = context;
+const PULL_REQUEST_EVENTS = new Set(["pull_request", "pull_request_target"]);
+
+const parseRegExp = (): RegExp | undefined => {
+  const regexp = getInput("regexp");
+  const flags = getInput("flags");
+  try {
+    return new RegExp(regexp, flags);
+  } catch (error) {
+    setFailed(
+      `Invalid "regexp" or "flags" input: ${error instanceof Error ? error.message : String(error)}`,
+    );
+  }
+};
+
+export const run = ({ eventName, payload }: Context): void => {
   info(`Event name: ${eventName}`);
 
-  if (eventName !== "pull_request") {
-    setFailed(`Invalid event: ${eventName}, it should be use on pull_request`);
+  if (eventName === "merge_group") {
+    info(
+      "Merge queue events have no pull request title: the title is checked on the pull request itself.",
+    );
     return;
   }
 
-  const pullRequestTitle = context?.payload?.pull_request?.title;
-
-  info(`Pull Request title: "${pullRequestTitle}"`);
-
-  const regex = RegExp(getInput("regexp"), getInput("flags"));
-  const helpMessage = getInput("helpMessage");
-  if (!regex.test(pullRequestTitle)) {
-    let message = `Pull Request title "${pullRequestTitle}" failed to pass match regexp - ${regex}
-`;
-    if (helpMessage) {
-      message = message.concat(helpMessage);
-    }
-
-    setFailed(message);
+  if (!PULL_REQUEST_EVENTS.has(eventName)) {
+    setFailed(
+      `Invalid event: ${eventName}, it should be used on pull_request, pull_request_target or merge_group`,
+    );
+    return;
   }
+
+  const title = payload.pull_request?.title;
+  if (title === undefined) {
+    setFailed("No pull request title found in the event payload");
+    return;
+  }
+
+  info(`Pull Request title: "${title}"`);
+
+  const regex = parseRegExp();
+  if (!regex || regex.test(title)) {
+    return;
+  }
+
+  setFailed(
+    `Pull Request title "${title}" failed to pass match regexp - ${regex}\n${getInput("helpMessage")}`,
+  );
 };

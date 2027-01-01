@@ -1,89 +1,88 @@
-// oxlint-disable consistent-type-imports
-import * as core from "@actions/core";
-import type { context as githubContext } from "@actions/github";
-import { Mock, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { run } from "../run";
 
-vi.unmock("../run");
-vi.mock("@actions/core", () => ({
-  getInput: vi.fn<typeof core.getInput>(),
-  info: vi.fn<typeof core.info>(),
-  setFailed: vi.fn<typeof core.setFailed>(),
-}));
-// @ts-expect-error
-vi.mock<typeof import("@actions/github")>("@actions/github", () => ({
-  context: {
-    eventName: "pull_request",
-    payload: {
-      pull_request: {
-        title: "This is a pull request title",
-      },
-    },
-  },
-}));
+const title = "This is a pull request title";
+const pullRequest = (eventName = "pull_request") => ({
+  eventName,
+  payload: { pull_request: { title } },
+});
 
-type Context = typeof githubContext;
-
-const mockInputValues = (vitestFn: Mock, mocks: unknown) => {
-  vitestFn.mockImplementation((input: unknown) => {
-    // @ts-ignore
-      return { regexp: "", flags: "", helpMessage: "", ...mocks }[input];
-  });
+const setInputs = (inputs: { regexp?: string; flags?: string; helpMessage?: string }) => {
+  vi.stubEnv("INPUT_REGEXP", inputs.regexp ?? ".+");
+  vi.stubEnv("INPUT_FLAGS", inputs.flags ?? "");
+  vi.stubEnv("INPUT_HELPMESSAGE", inputs.helpMessage ?? "");
 };
 
 describe("run", () => {
+  let output = "";
+
   beforeEach(() => {
-    vi.mocked(core.getInput).mockReset();
-    vi.mocked(core.setFailed).mockReset();
+    output = "";
+    process.exitCode = undefined;
+    vi.spyOn(process.stdout, "write").mockImplementation((chunk) => {
+      output += String(chunk);
+      return true;
+    });
   });
 
-  it("should pass nicely if title match regexp", () => {
-    mockInputValues(core.getInput as Mock, { regexp: "^[a-z ]+$", flags: "i" });
-    run({
-      eventName: "pull_request",
-      payload: {
-        pull_request: {
-          title: "This is a pull request title",
-        },
-      },
-    } as unknown as Context);
-    expect(core.setFailed).not.toHaveBeenCalled();
+  afterEach(() => {
+    process.exitCode = undefined;
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
   });
 
-  describe("on failing", () => {
-    let regexp: string;
-    let pullRequestTitle;
-    let context: Context;
+  it.each(["pull_request", "pull_request_target"])("should pass if title matches on %s", (event) => {
+    setInputs({ flags: "i", regexp: "^[a-z ]+$" });
+    run(pullRequest(event));
+    expect(process.exitCode).toBeUndefined();
+    expect(output).not.toContain("::error::");
+  });
 
-    beforeEach(() => {
-      regexp = String.raw`\d`;
-      pullRequestTitle = "This is a pull request title";
-      context = {
-        eventName: "pull_request",
-        payload: {
-          pull_request: {
-            number: 1,
-            title: pullRequestTitle,
-          },
-        },
-      } as unknown as Context;
-    });
+  it("should fail if title does not match", () => {
+    setInputs({ regexp: String.raw`\d` });
+    run(pullRequest());
+    expect(process.exitCode).toBe(1);
+    expect(output).toMatchSnapshot();
+  });
 
-    it("should fails on regexp matching", () => {
-      mockInputValues(core.getInput as Mock, { regexp });
-      run(context);
-      expect((core.setFailed as Mock).mock.calls[0][0]).toMatchSnapshot();
-    });
-
-    it("should fails on regexp matching with helper message if defined", () => {
-      mockInputValues(core.getInput as Mock, {
-        regexp,
-        helpMessage: `Example of matching titles:
-"[Example] example of title (US-6596)"
+  it("should add the help message to the error", () => {
+    setInputs({
+      helpMessage: `Example of matching titles:
+"[Example] 100% valid title (US-6596)"
 `,
-      });
-      run(context);
-      expect((core.setFailed as Mock).mock.calls[0][0]).toMatchSnapshot();
+      regexp: String.raw`\d`,
     });
+    run(pullRequest());
+    expect(process.exitCode).toBe(1);
+    expect(output).toMatchSnapshot();
+  });
+
+  it.each([
+    { flags: "", regexp: "(feat|fix): .++" },
+    { flags: "z", regexp: ".+" },
+  ])("should report an invalid regexp: /$regexp/$flags", (inputs) => {
+    setInputs(inputs);
+    run(pullRequest());
+    expect(process.exitCode).toBe(1);
+    expect(output).toContain('::error::Invalid "regexp" or "flags" input: ');
+  });
+
+  it("should pass without checking a title on merge_group", () => {
+    setInputs({ regexp: String.raw`\d` });
+    run({ eventName: "merge_group", payload: {} });
+    expect(process.exitCode).toBeUndefined();
+  });
+
+  it("should fail on unsupported events", () => {
+    setInputs({});
+    run({ eventName: "push", payload: {} });
+    expect(process.exitCode).toBe(1);
+    expect(output).toContain("::error::Invalid event: push");
+  });
+
+  it("should fail if the payload has no title", () => {
+    setInputs({});
+    run({ eventName: "pull_request", payload: {} });
+    expect(process.exitCode).toBe(1);
   });
 });
