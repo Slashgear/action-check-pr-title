@@ -10,24 +10,36 @@
 
 > Github action to check Pull Request title based on JS Regexp
 >
-> This action in really simple and use Github Action core library base on event of your pull requests
+> This action is really simple: it reads the title from the event that triggered your workflow
 > No need to install anything on your runner to use it.
 > Simple, fast, reliable 🎉
 
 ## Usage
 
-This action allows you to include a title check of a pull request automatically. This action only works on `pull_request` events.
-
-To use it, add the following steps in your workflow:
+This action checks the title of a pull request against a regular expression. It needs no checkout and no token permission.
 
 ### Default usage
 
 ```yaml
-steps:
-  - uses: Slashgear/action-check-pr-title@v6
-    with:
-      regexp: "([a-z])+" # Regex the title should match.
+name: Check pull request title
+
+on:
+  pull_request:
+    types: [opened, edited, reopened, synchronize]
+
+permissions: {}
+
+jobs:
+  check-title:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: Slashgear/action-check-pr-title@v6
+        with:
+          regexp: "([a-z])+" # Regex the title should match.
 ```
+
+> [!IMPORTANT]
+> Keep the `edited` type. Without it, GitHub does not run the workflow again when the title is corrected. Re-running a failed job is not enough, because GitHub replays the original event with the old title.
 
 ### Customize Regexp
 
@@ -45,9 +57,25 @@ steps:
 steps:
   - uses: Slashgear/action-check-pr-title@v6
     with:
-      regexp: "(feat|fix|docs): .++" # Regex the title should match.
+      regexp: "(feat|fix|docs): .+" # Regex the title should match.
       helpMessage: "Example: 'feat: example of title'"
 ```
+
+### Inputs
+
+| Input         | Description                                     | Default |
+| ------------- | ----------------------------------------------- | ------- |
+| `regexp`      | Regular expression the title should match       | `.+`    |
+| `flags`       | Flags of the regular expression, such as `i`    | (empty) |
+| `helpMessage` | Message added to the error when the check fails | (empty) |
+
+### Supported events
+
+| Event                 | Behavior                                                                                                                                        |
+| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `pull_request`        | Checks the title. This is the recommended event.                                                                                                |
+| `pull_request_target` | Checks the title (since v6.1.0). This event runs with the permissions of the base repository: never run code from the pull request in that job. |
+| `merge_group`         | Always passes (since v6.1.0), so that the check can be required in a merge queue. The title is checked on the pull request itself.              |
 
 ## Author
 
