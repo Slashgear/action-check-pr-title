@@ -1,10 +1,15 @@
 // oxlint-disable consistent-type-imports
-import core from "@actions/core";
-import type { Context } from "@actions/github/lib/context";
+import * as core from "@actions/core";
+import type { context as githubContext } from "@actions/github";
 import { Mock, beforeEach, describe, expect, it, vi } from "vitest";
 import { run } from "../run";
 
 vi.unmock("../run");
+vi.mock("@actions/core", () => ({
+  getInput: vi.fn<typeof core.getInput>(),
+  info: vi.fn<typeof core.info>(),
+  setFailed: vi.fn<typeof core.setFailed>(),
+}));
 // @ts-expect-error
 vi.mock<typeof import("@actions/github")>("@actions/github", () => ({
   context: {
@@ -17,7 +22,7 @@ vi.mock<typeof import("@actions/github")>("@actions/github", () => ({
   },
 }));
 
-vi.fn();
+type Context = typeof githubContext;
 
 const mockInputValues = (vitestFn: Mock, mocks: unknown) => {
   vitestFn.mockImplementation((input: unknown) => {
@@ -28,8 +33,8 @@ const mockInputValues = (vitestFn: Mock, mocks: unknown) => {
 
 describe("run", () => {
   beforeEach(() => {
-    vi.spyOn(core, "getInput");
-    vi.spyOn(core, "setFailed");
+    vi.mocked(core.getInput).mockReset();
+    vi.mocked(core.setFailed).mockReset();
   });
 
   it("should pass nicely if title match regexp", () => {
