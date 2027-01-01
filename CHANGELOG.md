@@ -1,5 +1,12 @@
 # Changelog
 
+## [6.1.0](https://github.com/Slashgear/action-check-pr-title/compare/v6.0.1...v6.1.0) (2027-01-01)
+
+
+### Features
+
+* drop runtime dependencies and support merge queues ([#217](https://github.com/Slashgear/action-check-pr-title/issues/217)) ([70d1389](https://github.com/Slashgear/action-check-pr-title/commit/70d13895bd34ced996c14fb8ff9edc20b2aa2f95))
+
 ## [6.0.1](https://github.com/Slashgear/action-check-pr-title/compare/v6.0.0...v6.0.1) (2027-01-01)
 
 
