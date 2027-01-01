@@ -3,3 +3,4 @@ lib/
 node_modules/
 pnpm-lock.yaml
 __tests__
+CHANGELOG.md

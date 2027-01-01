@@ -1,5 +1,7 @@
 import { getInput, info, setFailed } from "@actions/core";
-import type { Context } from "@actions/github/lib/context";
+import type { context as githubContext } from "@actions/github";
+
+type Context = typeof githubContext;
 
 export const run = (context: Context) => {
   const { eventName } = context;
