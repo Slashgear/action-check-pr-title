@@ -10,23 +10,21 @@
     "actions"
   ],
   "private": true,
-  "main": "lib/index.js",
+  "main": "dist/index.js",
   "scripts": {
     "build": "tsc",
     "lint": "oxlint .",
     "format": "prettier --write --ignore-unknown '**/*'",
     "format-check": "prettier --check --ignore-unknown '**/*'",
-    "package": "ncc build",
     "test": "vitest",
-    "preversion": "pnpm run build && pnpm run package && git add ."
+    "preversion": "pnpm run build && git add ."
   },
   "devDependencies": {
     "@types/node": "^24.19.5",
-    "@vercel/ncc": "^0.38.4",
     "oxlint": "^1.100.0",
     "prettier": "^3.10.3",
-    "typescript": "^5.9.3",
-    "vitest": "^4.1.12"
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@12.31.0+sha512.90cdfee8c65ef9820815252693b0ca14d16bb15283fb5729d82b37dc33c46f69a0dc2539c0cca8a7f737a5a1e20a351d630611ce0809504f824daa7e36f4b9d0"
 }
