@@ -1,5 +1,13 @@
 # Changelog
 
+## [6.0.1](https://github.com/Slashgear/action-check-pr-title/compare/v6.0.0...v6.0.1) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** upgrade dependencies to resolve security alerts ([#215](https://github.com/Slashgear/action-check-pr-title/issues/215)) ([15ace3b](https://github.com/Slashgear/action-check-pr-title/commit/15ace3b8eb4a768613a500e15cedc6a6b2dac917))
+* use plain version tags and ignore the generated changelog ([#214](https://github.com/Slashgear/action-check-pr-title/issues/214)) ([94d36f0](https://github.com/Slashgear/action-check-pr-title/commit/94d36f0f022af03ae15b1de8209a1b249f9fb41c))
+
 ## [6.0.0](https://github.com/Slashgear/action-check-pr-title/compare/action-check-pr-title-v5.0.1...action-check-pr-title-v6.0.0) (2026-03-03)
 
 
